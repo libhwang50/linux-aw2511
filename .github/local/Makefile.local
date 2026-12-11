@@ -1,6 +1,9 @@
-CUSTOM_ENV_DEFINITIONS := CFLAGS=-Wno-enum-int-mismatch
+# QEMU_LD_PREFIX must be re-exported here: dpkg-buildpackage/debuild do not
+# carry it through to the sub-make, and HOSTCC is the cross gcc so every
+# host tool the kernel builds is an arm64 binary that needs qemu to run.
+CUSTOM_ENV_DEFINITIONS := CFLAGS=-Wno-enum-int-mismatch QEMU_LD_PREFIX=/usr/aarch64-linux-gnu
 CUSTOM_MAKE_DEFINITIONS := BSP_TOP=bsp/ LICHEE_KERN_DIR=./ KBUILD_DEFCONFIG=bsp.config
-KERNEL_DEFCONFIG := defconfig radxa.config radxa_custom.config
+KERNEL_DEFCONFIG := defconfig radxa.config radxa_custom.config radxa_firewall.config radxa_trim.config
 SUPPORT_CLEAN := false
 ALLWINNER_FIXUP := src/bsp \
 	src/arch/arm64/configs/bsp.config \
@@ -13,6 +16,19 @@ ALLWINNER_FIXUP := src/bsp \
 ALLWINNER_COPY := src/arch/arm64/boot/dts/allwinner src/include/dt-bindings
 
 pre_build: $(ALLWINNER_FIXUP) $(ALLWINNER_COPY)
+
+# Makefile.extra declares "build: pre_build build-defconfig build-bindeb post_build"
+# with no ordering between the prerequisites. Under -jN, make therefore runs the
+# kconfig merge (build-defconfig -> merge_config.sh rewriting src/.config) at the
+# same time as the compile (build-bindeb -> build-all), so objects get built from
+# a half-merged .config. Symptom: duplicate-symbol link failure on vmlinux.o
+# (ac101.o/ac101b.o both built-in because radxa.config had not yet demoted
+# CONFIG_SND_SOC_AC101 from y to m). Force the order.
+build-defconfig: pre_build
+# NOTE: adding "build-bindeb: build-defconfig" is NOT enough - make runs the
+# prerequisites of a target in parallel. The ordering has to be introduced on
+# the compile side, i.e. build-all must depend on build-defconfig.
+build-all: build-defconfig
 
 src/bsp: $(SRC-KERNEL)
 	ln -sf ../bsp $@

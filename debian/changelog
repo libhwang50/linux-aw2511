@@ -1,3 +1,21 @@
+linux-aw2511 (6.6.98-9+ufw1) unstable; urgency=medium
+
+  * local build on upstream 6.6.98-8 sources (c1e3613) with
+    radxa_firewall.config: xtables/ufw modules (xt_LOG, xt_hl, xt_limit,
+    ip6_*, ip_set, ebtables, br_netfilter) the vendor kernel does not ship
+  * trim amdgpu/radeon/nouveau and virtual DRM drivers absent on the A7A
+  * order build-defconfig before the compile so the kconfig merge cannot
+    race src/.config
+  * numbering rule: local revision = upstream revision + 1 with a +ufwN
+    suffix. Radxa released their own 6.6.98-6 (Nov 3) and 6.6.98-8 (Nov 30)
+    under strings already used by local builds, so apt offered to replace a
+    firewall-capable kernel with a stock-config one of identical version and
+    identical uname -r. Being strictly ahead defeats that in both orderings:
+    dpkg keeps ours, and u-boot-update (linux-version sort) makes ours the
+    default boot entry. Rebuilds on the same upstream sources bump +ufwN.
+
+ -- "Radxa Computer Co., Ltd" <dev@radxa.com>  Fri, 11 Dec 2026 00:48:37 +0900
+
 linux-aw2511 (6.6.98-8) unstable; urgency=medium
 
   [ Feng Zhang ]

@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: local <local@localhost>
+Date: Mon, 1 Jan 2024 00:00:00 +0000
+Subject: [PATCH] feat: trim GPU/display drivers absent on the Cubie A7A
+
+Adds a kconfig fragment disabling amdgpu, radeon, nouveau and the QEMU/virtual
+DRM drivers. They are pulled in by Radxa's board-agnostic common config patch
+but no Allwinner board ships that hardware; the A7A's GPU is an Imagination
+BXM-4-64 MC1 whose kernel driver (pvrsrvkm.ko) comes from img-bxm-dkms, not
+from this tree. Cuts ~1500 of ~7000 compile units out of the build.
+---
+--- /dev/null
++++ b/src/arch/arm64/configs/radxa_trim.config
+@@ -0,0 +1,19 @@
++# Trim hardware that is not present on the Cubie A7A (Allwinner A733).
++#
++# The GPU is an Imagination BXM-4-64 MC1 and its kernel driver (pvrsrvkm.ko)
++# is not in this tree at all - it is built by the img-bxm-dkms package in the
++# image. CONFIG_AW_GPU_TYPE="bxm" is the only GPU knob that matters here.
++#
++# amdgpu/radeon/nouveau come from Radxa's board-agnostic common config patch
++# and account for ~1500 of ~7000 compile units (~20% of build time) for three
++# modules that can never bind on this SoC.
++
++# CONFIG_DRM_AMDGPU is not set
++# CONFIG_DRM_RADEON is not set
++# CONFIG_DRM_NOUVEAU is not set
++# CONFIG_DRM_VMWGFX is not set
++# CONFIG_DRM_AST is not set
++# CONFIG_DRM_QXL is not set
++# CONFIG_DRM_VBOXVIDEO is not set
++# CONFIG_DRM_CIRRUS_QEMU is not set
++# CONFIG_DRM_MGAG200 is not set
